@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>عملية استعادة الحساب — تحدي الأمن السيبراني</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-primary: #070d16;
+      --bg-card: rgba(13, 23, 38, 0.92);
+      --accent-cyan: #22d3ee;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: var(--bg-primary);
+      color: #f1f5f9;
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(34, 211, 238, 0.10), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.08), transparent 45%),
+        linear-gradient(rgba(34, 211, 238, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34, 211, 238, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .mono-num {
+      font-family: 'IBM Plex Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.35); }
+      50% { box-shadow: 0 0 24px 4px rgba(34, 211, 238, 0.22); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.75); opacity: 0; }
+      70% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    .animate-glow {
+      animation: pulseGlow 2.4s infinite;
+    }
+
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .animate-shake {
+      animation: shakeX 0.38s ease-in-out;
+    }
+
+    .glass-panel {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+  <!-- الحاوية الرئيسية للتطبيق -->
+  <div id="app" class="min-h-screen flex flex-col justify-between max-w-4xl mx-auto px-4 py-6 sm:py-8 gap-6">
+
+    <!-- الشريط العلوي: حالة النظام والتقدم -->
+    <header class="glass-panel rounded-2xl px-4 py-3.5 sm:px-6 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+      <div class="flex items-center gap-3">
+        <span id="status-dot" class="inline-block w-3 h-3 rounded-full bg-rose-500 animate-pulse"></span>
+        <div>
+          <p class="text-xs text-slate-400 font-semibold">وحدة الاستجابة السيبرانية — ورشة الأساسيات</p>
+          <h1 id="system-status-label" class="text-sm sm:text-base font-bold text-rose-400">
+            تنبيه: الحساب تحت الاختراق — بانتظار فك القفل
+          </h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <span id="stage-badge" class="mono-num text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl bg-slate-800/90 text-cyan-300 border border-cyan-500/30">
+          المرحلة: 0 / 5
+        </span>
+        <button
+          id="restart-top-btn"
+          type="button"
+          onclick="resetGame()"
+          class="text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 border border-slate-700 transition cursor-pointer"
+          title="إعادة بدء التحقيق"
+        >
+          إعادة البدء
+        </button>
+      </div>
+    </header>
+
+    <!-- منطقة المحتوى الرئيسية -->
+    <main id="main-content" class="flex-1 flex flex-col justify-center">
+      <!-- يتم حقن الشاشات هنا ديناميكيًا عبر JavaScript -->
+    </main>
+
+    <!-- شريط تجميع الرموز السفلي -->
+    <footer class="glass-panel rounded-2xl p-4 sm:p-5 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xs sm:text-sm font-bold text-cyan-300">شريط الرموز المجمّعة</span>
+          <span class="text-xs text-slate-400">(كل إجابة صحيحة تكشف رمزًا من الخمسة)</span>
+        </div>
+        <span id="collected-count" class="mono-num text-xs font-bold text-emerald-400">0 / 5 رموز</span>
+      </div>
+
+      <div id="symbol-tracker-bar" class="grid grid-cols-5 gap-2 sm:gap-3">
+        <!-- يتم رسم خانات الرموز الخمسة عبر JavaScript -->
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- صندوق رسائل تنبيه داخل الصفحة بديل عن alert() -->
+  <div id="toast-box" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 hidden max-w-md w-[90%] pointer-events-none">
+    <div id="toast-inner" class="rounded-2xl px-4 py-3 text-sm font-semibold shadow-2xl border backdrop-blur-md text-center"></div>
+  </div>
+
+  <script>
+    /**
+     * تعريف الرموز الهندسية القابلة لإعادة الاستخدام
+     * كل رمز يرتبط برقم محدد في جدول فك الشفرة النهائي
+     */
+    const SYMBOL_LIBRARY = {
+      circle: {
+        name: 'دائرة',
+        svg: `<svg viewBox="0 0 48 48" class="w-7 h-7 sm:w-8 sm:h-8 fill-none stroke-current" stroke-width="2.6">
+          <circle cx="24" cy="24" r="15" />
+        </svg>`
+      },
+      square: {
+        name: 'مربع',
+        svg: `<svg viewBox="0 0 48 48" class="w-7 h-7 sm:w-8 sm:h-8 fill-none stroke-current" stroke-width="2.6">
+          <rect x="10" y="10" width="28" height="28" rx="3" />
+        </svg>`
+      },
+      triangle: {
+        name: 'مثلث',
+        svg: `<svg viewBox="0 0 48 48" class="w-7 h-7 sm:w-8 sm:h-8 fill-none stroke-current" stroke-width="2.6">
+          <polygon points="24,9 40,37 8,37" />
+        </svg>`
+      },
+      star: {
+        name: 'نجمة',
+        svg: `<svg viewBox="0 0 48 48" class="w-7 h-7 sm:w-8 sm:h-8 fill-none stroke-current" stroke-width="2.4">
+          <polygon points="24,7 29,18 41,19 32,27 35,39 24,33 13,39 16,27 7,19 19,18" />
+        </svg>`
+      },
+      diamond: {
+        name: 'معين',
+        svg: `<svg viewBox="0 0 48 48" class="w-7 h-7 sm:w-8 sm:h-8 fill-none stroke-current" stroke-width="2.6">
+          <polygon points="24,7 39,24 24,41 9,24" />
+        </svg>`
+      },
+      pentagon: {
+        name: 'مضلع خماسي',
+        svg: `<svg viewBox="0 0 48 48" class="w-7 h-7 sm:w-8 sm:h-8 fill-none stroke-current" stroke-width="2.6">
+          <polygon points="24,8 39,19 33,37 15,37 9,19" />
+        </svg>`
+      },
+      sunburst: {
+        name: 'ترس مسنن',
+        svg: `<svg viewBox="0 0 48 48" class="w-7 h-7 sm:w-8 sm:h-8 fill-none stroke-current" stroke-width="2.3">
+          <circle cx="24" cy="24" r="10" />
+          <path d="M24 6v5M24 37v5M6 24h5M37 24h5M11.3 11.3l3.5 3.5M33.2 33.2l3.5 3.5M36.7 11.3l-3.5 3.5M14.8 33.2l-3.5 3.5" />
+        </svg>`
+      },
+      rings: {
+        name: 'حلقتان',
+        svg: `<svg viewBox="0 0 48 48" class="w-7 h-7 sm:w-8 sm:h-8 fill-none stroke-current" stroke-width="2.5">
+          <circle cx="24" cy="24" r="15" />
+          <circle cx="24" cy="24" r="7" />
+        </svg>`
+      },
+      asterisk: {
+        name: 'علامة نجمية',
+        svg: `<svg viewBox="0 0 48 48" class="w-7 h-7 sm:w-8 sm:h-8 fill-none stroke-current" stroke-width="2.8" stroke-linecap="round">
+          <line x1="24" y1="8" x2="24" y2="40" />
+          <line x1="10.1" y1="16" x2="37.9" y2="32" />
+          <line x1="37.9" y1="16" x2="10.1" y2="32" />
+        </svg>`
+      },
+      hourglass: {
+        name: 'ساعة رملية',
+        svg: `<svg viewBox="0 0 48 48" class="w-7 h-7 sm:w-8 sm:h-8 fill-none stroke-current" stroke-width="2.5">
+          <polygon points="12,9 36,9 24,24" />
+          <polygon points="24,24 36,39 12,39" />
+        </svg>`
+      }
+    };
+
+    /**
+     * جدول تحويل الرموز إلى أرقام (0 - 9)
+     * يظهر في شاشة فك التشفير النهائية ليطابق اللاعب رموزه الخمسة
+     */
+    const CIPHER_TABLE = [
+      { digit: '1', symbolKey: 'circle' },
+      { digit: '2', symbolKey: 'square' },
+      { digit: '3', symbolKey: 'triangle' },
+      { digit: '4', symbolKey: 'star' },
+      { digit: '5', symbolKey: 'diamond' },
+      { digit: '6', symbolKey: 'pentagon' },
+      { digit: '7', symbolKey: 'sunburst' },
+      { digit: '8', symbolKey: 'rings' },
+      { digit: '9', symbolKey: 'asterisk' },
+      { digit: '0', symbolKey: 'hourglass' }
+    ];
+
+    /**
+     * التحديات الخمسة المتسلسلة لقصة استعادة الحساب
+     * كل تحدٍ مرتبط بمحور من أساسيات الأمن السيبراني ويعطي رمزًا ورقمًا في الرمز السري
+     */
+    const CHALLENGES = [
+      {
+        id: 1,
+        axis: 'التصيد الإلكتروني (Phishing)',
+        title: 'التحدي الأول: أي رسالة هي الموثوقة؟',
+        story: 'تلقّى "طارق" ثلاث رسائل بريدية في صندوق الوارد أثناء دوامه. إحدى الرسائل فقط سليمة، والبقية محاولات تصيد لسرقة بيانات الدخول.',
+        questionType: 'emails',
+        question: 'اختر الرسالة البريدية الموثوقة من بين الرسائل الثلاث:',
+        emails: [
+          {
+            id: 'email-a',
+            senderName: 'إدارة تقنية المعلومات',
+            senderAddress: 'it-support@company-security-alert-login.com',
+            subject: 'تحذير عاجل: سيتم إغلاق بريدك خلال ساعتين!',
+            preview: 'عزيزي الموظف، رصدنا دخولًا غريبًا. اضغط هنا فورًا لتأكيد كلمة المرور وإلا سيتم حذف الحساب...',
+            badge: 'عاجل جدًا'
+          },
+          {
+            id: 'email-b',
+            senderName: 'بوابة الموارد البشرية',
+            senderAddress: 'hr-portal@acmecorp.sa',
+            subject: 'تذكير: موعد تحديث بيانات المستفيدين للتأمين الطبي',
+            preview: 'مرحبًا طارق، يبدأ تحديث بيانات التأمين يوم الأحد عبر البوابة الداخلية المعتمدة دون طلب كلمة مرور.',
+            badge: 'داخلي'
+          },
+          {
+            id: 'email-c',
+            senderName: 'فريق الجوائز والحوافز',
+            senderAddress: 'rewards@acmecorp-giftcard.net',
+            subject: 'مبروك! تم اختيارك للحصول على قسيمة شرائية مجانية',
+            preview: 'أدخل بيانات دخولك المؤسسية لتفعيل القسيمة قبل انتهاء العرض اليوم...',
+            badge: 'عرض خاص'
+          }
+        ],
+        correctOptionId: 'email-b',
+        symbolKey: 'star',
+        secretDigit: '4',
+        feedbackCorrect: 'أحسنت! النطاق الرسمي للمؤسسة (acmecorp.sa) والمحتوى المنطقي الذي لا يطلب كلمة المرور هما المؤشر الأوضح للموثوقية.',
+        feedbackWrong: 'انتبه للنطاقات المشبوهة وطلبات الاستعجال أو البيانات الحساسة؛ الرسالة الموثوقة هي الصادرة من النطاق الرسمي للمؤسسة دون ضغط أو استدراج.'
+      },
+      {
+        id: 2,
+        axis: 'الاستجابة للحوادث (Incident Response)',
+        title: 'التحدي الثاني: لحظة وقوع الخطأ',
+        story: 'للأسف، فتح طارق رابطًا مشبوهًا وأدخل اسم المستخدم وكلمة المرور قبل أن يلاحظ أن الصفحة مزيفة. النظام بدأ بإرسال تنبيهات دخول غير معتادة.',
+        questionType: 'choices',
+        question: 'ما أول خطوة فورية يجب أن يقوم بها طارق الآن؟',
+        options: [
+          {
+            id: 'opt-a',
+            text: 'تغيير كلمة المرور فورًا من جهاز موثوق، وإبلاغ فريق الأمن السيبراني بالحادثة'
+          },
+          {
+            id: 'opt-b',
+            text: 'الانتظار حتى نهاية اليوم ليرى هل سيحدث نشاط غريب فعلًا أم لا'
+          },
+          {
+            id: 'opt-c',
+            text: 'إرسال بريد للمرسل المجهول يطلب منه حذف بياناته'
+          },
+          {
+            id: 'opt-d',
+            text: 'إعادة تحميل الصفحة المزيفة للتأكد من أنها لا تعمل'
+          }
+        ],
+        correctOptionId: 'opt-a',
+        symbolKey: 'rings',
+        secretDigit: '8',
+        feedbackCorrect: 'ممتاز! سرعة تغيير كلمة المرور من مصدر موثوق وتصعيد الحادثة لفريق الأمن يقلّصان نافذة استغلال الحساب المسروق.',
+        feedbackWrong: 'التأخير أو التواصل مع المهاجم يمنح المخترق وقتًا إضافيًا؛ الخطوة الأولى الحاسمة هي تغيير كلمة المرور فورًا وإبلاغ فريق الأمن.'
+      },
+      {
+        id: 3,
+        axis: 'المصادقة القوية (MFA / 2FA)',
+        title: 'التحدي الثالث: إغلاق باب الدخول',
+        story: 'رغم تغيير كلمة المرور، يحاول المهاجم الوصول إلى الحساب عبر محاولات متكررة. معرفة كلمة المرور وحدها لا تكفي لحماية الحساب.',
+        questionType: 'choices',
+        question: 'ما آلية الحماية الأفضل لتعزيز المصادقة ومنع الدخول بكلمة المرور فقط؟',
+        options: [
+          {
+            id: 'opt-a',
+            text: 'استخدام كلمة مرور قصيرة يسهل تذكرها وتغييرها كل سنة'
+          },
+          {
+            id: 'opt-b',
+            text: 'تفعيل التحقق الثنائي (2FA) عبر تطبيق مصادقة موثوق أو مفتاح أمان'
+          },
+          {
+            id: 'opt-c',
+            text: 'حفظ كلمة المرور في ملف نصي على سطح المكتب لسهولة الوصول'
+          },
+          {
+            id: 'opt-d',
+            text: 'مشاركة رمز التحقق مع زميل موثوق عند ورود تنبيه'
+          }
+        ],
+        correctOptionId: 'opt-b',
+        symbolKey: 'triangle',
+        secretDigit: '3',
+        feedbackCorrect: 'دقيق جدًا! التحقق الثنائي يضيف طبقة تحقق إضافية تجعل امتلاك كلمة المرور وحده غير كافٍ لاختراق الحساب.',
+        feedbackWrong: 'كلمات المرور الضعيفة أو حفظها بشكل مكشوف أو مشاركة الرموز يضعف الحساب؛ الحل الصحيح هو تفعيل التحقق الثنائي (2FA).'
+      },
+      {
+        id: 4,
+        axis: 'إدارة الجلسات والوصول (Session Management)',
+        title: 'التحدي الرابع: طرد الجلسات المشبوهة',
+        story: 'عند فحص إعدادات الحساب، لاحظ طارق وجود جلسات نشطة مفتوحة من متصفح مجهول وموقع جغرافي غريب ما زالت متصلة بالحساب.',
+        questionType: 'choices',
+        question: 'كيف يضمن طارق إنهاء وصول المخترق الحالي عبر تلك الجلسات؟',
+        options: [
+          {
+            id: 'opt-a',
+            text: 'إغلاق متصفحه الشخصي فقط دون مراجعة الجلسات النشطة'
+          },
+          {
+            id: 'opt-b',
+            text: 'إنهاء وتسجيل الخروج من جميع الجلسات والأجهزة غير المعروفة فورًا'
+          },
+          {
+            id: 'opt-c',
+            text: 'ترك الجلسات كما هي لمراقبة تحركات المهاجم لأسابيع'
+          },
+          {
+            id: 'opt-d',
+            text: 'تعطيل الإشعارات حتى لا تزعجه التنبيهات'
+          }
+        ],
+        correctOptionId: 'opt-b',
+        symbolKey: 'pentagon',
+        secretDigit: '6',
+        feedbackCorrect: 'رائع! إنهاء الجلسات النشطة غير الموثوقة يقطع الاتصال القائم فورًا ويمنع استمرار الجلسة المفتوحة.',
+        feedbackWrong: 'إغلاق متصفحك فقط أو تجاهل التنبيهات لا ينهي الجلسات المفتوحة في أماكن أخرى؛ يجب إنهاء الجلسات غير المعروفة فورًا.'
+      },
+      {
+        id: 5,
+        axis: 'أمن الشبكات والاتصال عن بُعد (Network Security)',
+        title: 'التحدي الخامس: تأمين الاتصال أثناء التنقل',
+        story: 'أثناء وجود طارق في مقهى عام، أراد متابعة استعادة الحساب عبر شبكة Wi-Fi مجانية غير مشفرة وبدون كلمة مرور.',
+        questionType: 'choices',
+        question: 'ما التصرف الأكثر أمانًا لتأمين الاتصال في مثل هذه الشبكات؟',
+        options: [
+          {
+            id: 'opt-a',
+            text: 'الدخول مباشرة إلى الحسابات الحساسة عبر الشبكة العامة المفتوحة'
+          },
+          {
+            id: 'opt-b',
+            text: 'تجنب الشبكات العامة غير المشفرة للأنشطة الحساسة واستخدام اتصال موثوق أو VPN معتمد'
+          },
+          {
+            id: 'opt-c',
+            text: 'إيقاف جدار الحماية مؤقتًا لتسريع الاتصال بالشبكة العامة'
+          },
+          {
+            id: 'opt-d',
+            text: 'تجاهل تحذيرات الشهادات الأمنية للمتصفح للمتابعة بسرعة'
+          }
+        ],
+        correctOptionId: 'opt-b',
+        symbolKey: 'diamond',
+        secretDigit: '5',
+        feedbackCorrect: 'ممتاز! الشبكات العامة المفتوحة تزيد من مخاطر التنصت والاعتراض، لذا يُنصح بتجنبها للبيانات الحساسة واستخدام قنوات آمنة ومشفرة.',
+        feedbackWrong: 'الشبكات العامة غير المشفرة وتجاهل تحذيرات الأمان يعرّضان البيانات للخطر؛ الأفضل تجنبها للعمليات الحساسة واستخدام اتصال آمن أو VPN معتمد.'
+      }
+    ];
+
+    /**
+     * حالة اللعبة الحالية
+     * screen: 'intro' | 'challenge' | 'cipher' | 'victory'
+     */
+    const state = {
+      screen: 'intro',
+      currentChallengeIndex: 0,
+      collectedSymbols: [], // مصفوفة من { challengeId, symbolKey, digit, axis }
+      selectedOptionId: null,
+      answeredCorrectly: false,
+      keypadInput: [], // أرقام لوحة المفاتيح المدخلة (حد أقصى 5 أرقام: الفهرس 0 = خانة 1 أقصى اليمين)
+      wrongAttempts: 0,
+      lockoutRemaining: 0
+    };
+
+    // حساب الرمز السري الصحيح تلقائيًا من تسلسل التحديات الخمسة (النتيجة: "48365")
+    const SECRET_CODE = CHALLENGES.map((c) => c.secretDigit).join('');
+
+    let toastTimeout = null;
+    let lockoutTimer = null;
+
+    /**
+     * عرض رسالة تنبيه داخل الصفحة بديلاً عن alert()
+     */
+    function showToast(message, type = 'info') {
+      const box = document.getElementById('toast-box');
+      const inner = document.getElementById('toast-inner');
+      if (!box || !inner) return;
+
+      const styles = {
+        success: 'bg-emerald-950/90 border-emerald-400/60 text-emerald-100',
+        error: 'bg-rose-950/90 border-rose-400/60 text-rose-100',
+        info: 'bg-slate-900/95 border-cyan-400/50 text-cyan-100'
+      };
+
+      inner.className = `rounded-2xl px-4 py-3 text-sm font-semibold shadow-2xl border backdrop-blur-md text-center ${styles[type] || styles.info}`;
+      inner.textContent = message;
+      box.classList.remove('hidden');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 3200);
+    }
+
+    /**
+     * بدء عدّاد تجميد النظام عند الإجابة الخاطئة لمنع التخمين العشوائي
+     */
+    function startLockoutPenalty(seconds = 3) {
+      clearInterval(lockoutTimer);
+      state.lockoutRemaining = seconds;
+      render();
+
+      lockoutTimer = setInterval(() => {
+        state.lockoutRemaining -= 1;
+        if (state.lockoutRemaining <= 0) {
+          state.lockoutRemaining = 0;
+          clearInterval(lockoutTimer);
+        }
+        render();
+      }, 1000);
+    }
+
+    /**
+     * تحديث الشريط العلوي وشريط تجميع الرموز السفلي
+     */
+    function updateChrome() {
+      const statusDot = document.getElementById('status-dot');
+      const statusLabel = document.getElementById('system-status-label');
+      const stageBadge = document.getElementById('stage-badge');
+      const collectedCount = document.getElementById('collected-count');
+      const trackerBar = document.getElementById('symbol-tracker-bar');
+
+      if (state.screen === 'victory') {
+        statusDot.className = 'inline-block w-3 h-3 rounded-full bg-emerald-400';
+        statusLabel.className = 'text-sm sm:text-base font-bold text-emerald-400';
+        statusLabel.textContent = 'الحساب مستعاد ومؤمّن بالكامل';
+      } else {
+        statusDot.className = 'inline-block w-3 h-3 rounded-full bg-rose-500 animate-pulse';
+        statusLabel.className = 'text-sm sm:text-base font-bold text-rose-400';
+        statusLabel.textContent = 'تنبيه: الحساب تحت الاختراق — بانتظار فك القفل';
+      }
+
+      const currentStageNum =
+        state.screen === 'intro'
+          ? 0
+          : state.screen === 'challenge'
+            ? state.currentChallengeIndex + 1
+            : 5;
+
+      stageBadge.textContent = `المرحلة: ${currentStageNum} / 5`;
+      collectedCount.textContent = `${state.collectedSymbols.length} / 5 رموز`;
+
+      trackerBar.innerHTML = Array.from({ length: 5 }, (_, index) => {
+        const item = state.collectedSymbols[index];
+        if (item) {
+          const sym = SYMBOL_LIBRARY[item.symbolKey];
+          return `
+            <div class="animate-pop rounded-xl bg-cyan-950/60 border border-cyan-400/50 p-2 sm:p-3 flex flex-col items-center justify-center gap-1 text-cyan-300 shadow-inner">
+              <span class="text-[10px] sm:text-xs font-extrabold text-cyan-200">خانة ${index + 1}</span>
+              ${sym.svg}
+              <span class="text-[11px] font-bold text-slate-200">${sym.name}</span>
+            </div>
+          `;
+        }
+        return `
+          <div class="rounded-xl bg-slate-900/70 border border-dashed border-slate-700 p-2 sm:p-3 flex flex-col items-center justify-center gap-1 text-slate-500">
+            <span class="text-[10px] sm:text-xs font-bold">خانة ${index + 1}</span>
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-slate-700/80 flex items-center justify-center text-xs font-bold">?</div>
+            <span class="text-[11px]">مقفل</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * بدء التحقيق والانتقال إلى التحدي الأول
+     */
+    function startInvestigation() {
+      state.screen = 'challenge';
+      state.currentChallengeIndex = 0;
+      state.selectedOptionId = null;
+      state.answeredCorrectly = false;
+      state.lockoutRemaining = 0;
+      render();
+    }
+
+    /**
+     * اختيار إجابة في التحدي الحالي والتحقق منها مع تطبيق عقوبة التجميد عند الخطأ
+     */
+    function selectAnswer(optionId) {
+      if (state.answeredCorrectly || state.lockoutRemaining > 0) return;
+
+      const challenge = CHALLENGES[state.currentChallengeIndex];
+      state.selectedOptionId = optionId;
+
+      if (optionId === challenge.correctOptionId) {
+        state.answeredCorrectly = true;
+
+        const alreadyExists = state.collectedSymbols.some((s) => s.challengeId === challenge.id);
+        if (!alreadyExists) {
+          state.collectedSymbols.push({
+            challengeId: challenge.id,
+            symbolKey: challenge.symbolKey,
+            digit: challenge.secretDigit,
+            axis: challenge.axis
+          });
+        }
+
+        const sym = SYMBOL_LIBRARY[challenge.symbolKey];
+        showToast(`إجابة صحيحة! حصلت على رمز (${sym.name}) في خانة ${challenge.id}.`, 'success');
+        render();
+      } else {
+        state.answeredCorrectly = false;
+        state.wrongAttempts += 1;
+        showToast('إجابة غير صحيحة! تم تجميد النظام 3 ثوانٍ.', 'error');
+        startLockoutPenalty(3);
+        const card = document.getElementById('challenge-card');
+        if (card) {
+          card.classList.remove('animate-shake');
+          void card.offsetWidth;
+          card.classList.add('animate-shake');
+        }
+      }
+    }
+
+    /**
+     * الانتقال إلى التحدي التالي أو شاشة فك التشفير بعد اكتمال الخمسة
+     */
+    function goToNextStep() {
+      if (!state.answeredCorrectly) return;
+
+      if (state.currentChallengeIndex < CHALLENGES.length - 1) {
+        state.currentChallengeIndex += 1;
+        state.selectedOptionId = null;
+        state.answeredCorrectly = false;
+        state.lockoutRemaining = 0;
+        render();
+      } else {
+        state.screen = 'cipher';
+        state.keypadInput = [];
+        state.lockoutRemaining = 0;
+        render();
+      }
+    }
+
+    /**
+     * إدخال رقم في لوحة المفاتيح الرقمية لشاشة فك التشفير (من اليمين إلى اليسار)
+     */
+    function pressDigit(digit) {
+      if (state.screen !== 'cipher' || state.lockoutRemaining > 0) return;
+      if (state.keypadInput.length >= 5) return;
+      state.keypadInput.push(String(digit));
+      renderCipherScreen();
+    }
+
+    /**
+     * حذف آخر رقم مدخل
+     */
+    function backspaceDigit() {
+      if (state.screen !== 'cipher' || state.lockoutRemaining > 0) return;
+      state.keypadInput.pop();
+      renderCipherScreen();
+    }
+
+    /**
+     * مسح جميع الأرقام المدخلة
+     */
+    function clearKeypad() {
+      if (state.screen !== 'cipher' || state.lockoutRemaining > 0) return;
+      state.keypadInput = [];
+      renderCipherScreen();
+    }
+
+    /**
+     * التحقق من الرمز السري المدخل من 5 أرقام مع تطبيق تجميد 3 ثوانٍ عند الخطأ
+     */
+    function verifySecretCode() {
+      if (state.lockoutRemaining > 0) return;
+
+      if (state.keypadInput.length < 5) {
+        showToast('أدخل الأرقام الخمسة كاملة من اليمين إلى اليسار أولًا.', 'info');
+        return;
+      }
+
+      const entered = state.keypadInput.join('');
+      if (entered === SECRET_CODE) {
+        state.screen = 'victory';
+        showToast('تم فك القفل بنجاح! تمت استعادة الحساب وتأمينه.', 'success');
+        render();
+      } else {
+        state.wrongAttempts += 1;
+        showToast('رمز غير صحيح! تم قفل القفل مؤقتًا لـ 3 ثوانٍ.', 'error');
+        startLockoutPenalty(3);
+        const lockBox = document.getElementById('cipher-lock-box');
+        if (lockBox) {
+          lockBox.classList.remove('animate-shake');
+          void lockBox.offsetWidth;
+          lockBox.classList.add('animate-shake');
+        }
+      }
+    }
+
+    /**
+     * إعادة ضبط اللعبة بالكامل من البداية
+     */
+    function resetGame() {
+      clearInterval(lockoutTimer);
+      state.screen = 'intro';
+      state.currentChallengeIndex = 0;
+      state.collectedSymbols = [];
+      state.selectedOptionId = null;
+      state.answeredCorrectly = false;
+      state.keypadInput = [];
+      state.wrongAttempts = 0;
+      state.lockoutRemaining = 0;
+      showToast('تمت إعادة تعيين التحقيق إلى نقطة البداية.', 'info');
+      render();
+    }
+
+    /**
+     * رسم شاشة المقدمة
+     */
+    function renderIntroScreen() {
+      return `
+        <section class="glass-panel rounded-3xl p-6 sm:p-10 shadow-2xl animate-pop">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs sm:text-sm font-bold mb-5">
+            <span>تنبيه حرج: عدّ تنازلي لمسح البيانات بعد اختراق الحساب</span>
+          </div>
+
+          <h2 class="text-2xl sm:text-4xl font-extrabold text-white leading-snug mb-4">
+            عملية استعادة الحساب: التحقيق السيبراني
+          </h2>
+
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+            وقع أحد الموظفين ضحية لهجوم سيبراني، وبدأ المهاجم عدًا تنازليًا لمسح البيانات نهائيًا. مهمتك في ختام ورشة
+            <span class="text-cyan-300 font-bold">أساسيات الأمن السيبراني</span> هي اجتياز
+            <span class="text-white font-bold">5 تحديات أمنية</span> لجمع 5 رموز من اليمين إلى اليسار، وفك القفل الرقمي لاستعادة الحساب وتأمينه بالكامل.
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-7">
+            <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
+              <div class="text-cyan-400 font-extrabold text-base sm:text-lg mb-1">1. خمسة تحديات</div>
+              <p class="text-xs sm:text-sm text-slate-400">مواقف عملية في التصيد، الاستجابة، التحقق الثنائي، الجلسات، والشبكات.</p>
+            </div>
+            <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
+              <div class="text-amber-300 font-extrabold text-base sm:text-lg mb-1">2. انتبه للعقوبة</div>
+              <p class="text-xs sm:text-sm text-slate-400">أي إجابة خاطئة تجمّد النظام 3 ثوانٍ؛ فكّر في المعطيات قبل الاختيار.</p>
+            </div>
+            <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
+              <div class="text-emerald-400 font-extrabold text-base sm:text-lg mb-1">3. فك القفل النهائي</div>
+              <p class="text-xs sm:text-sm text-slate-400">طابق الرموز الخمسة مع جدول التحويل لاستخراج رمز الاستعادة المكون من 5 أرقام.</p>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <button
+              type="button"
+              onclick="startInvestigation()"
+              class="animate-glow w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-l from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-extrabold text-base sm:text-lg shadow-lg transition transform hover:-translate-y-0.5 cursor-pointer"
+            >
+              بدء التحقيق
+            </button>
+            <span class="text-xs text-slate-400">الترتيب موحّد من اليمين إلى اليسار • يعمل على الجوال والحاسوب</span>
+          </div>
+        </section>
+      `;
+    }
+
+    /**
+     * رسم شاشة التحدي الحالي (مع شريط عقوبة التجميد عند الخطأ)
+     */
+    function renderChallengeScreen() {
+      const challenge = CHALLENGES[state.currentChallengeIndex];
+      const earnedSymbol = SYMBOL_LIBRARY[challenge.symbolKey];
+      const isLockedOut = state.lockoutRemaining > 0;
+      const isDisabled = state.answeredCorrectly || isLockedOut;
+
+      const lockoutBanner = isLockedOut
+        ? `
+          <div class="mb-5 rounded-2xl bg-rose-950/75 border border-rose-500/60 px-4 py-3.5 flex items-center justify-between gap-3 animate-pop">
+            <div class="flex items-center gap-2.5 text-rose-200 text-xs sm:text-sm font-bold">
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-400 animate-ping"></span>
+              <span>محاولة غير صحيحة! تم قفل النظام مؤقتًا لمنع التخمين العشوائي.</span>
+            </div>
+            <span class="mono-num shrink-0 px-3 py-1 rounded-xl bg-rose-500/25 border border-rose-400/50 text-rose-100 font-extrabold text-sm">
+              ${state.lockoutRemaining} ث
+            </span>
+          </div>
+        `
+        : '';
+
+      let optionsHtml = '';
+
+      if (challenge.questionType === 'emails') {
+        optionsHtml = `
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            ${challenge.emails.map((mail, index) => {
+              const isSelected = state.selectedOptionId === mail.id;
+              const isCorrect = state.answeredCorrectly && mail.id === challenge.correctOptionId;
+              const isWrongSelected = isSelected && mail.id !== challenge.correctOptionId;
+
+              let borderClass = 'border-slate-700/90 hover:border-cyan-400/70 bg-slate-900/80';
+              if (isCorrect) {
+                borderClass = 'border-emerald-400 bg-emerald-950/40 ring-2 ring-emerald-400/30';
+              } else if (isWrongSelected) {
+                borderClass = 'border-rose-500 bg-rose-950/40';
+              } else if (isSelected) {
+                borderClass = 'border-cyan-400 bg-cyan-950/30';
+              }
+
+              return `
+                <button
+                  type="button"
+                  ${isDisabled ? 'disabled' : ''}
+                  onclick="selectAnswer('${mail.id}')"
+                  class="text-right rounded-2xl border p-4 flex flex-col justify-between gap-3 transition ${borderClass} ${isDisabled ? 'opacity-65 cursor-not-allowed' : 'cursor-pointer hover:-translate-y-0.5'}"
+                >
+                  <div class="space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-800 text-cyan-300">
+                        رسالة #${index + 1}
+                      </span>
+                      <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-800/80 text-slate-300">
+                        ${mail.badge}
+                      </span>
+                    </div>
+                    <div class="font-bold text-white text-sm sm:text-base">${mail.senderName}</div>
+                    <div class="mono-num text-[11px] sm:text-xs text-amber-300/90 break-all bg-slate-950/70 px-2.5 py-1.5 rounded-lg border border-slate-800">
+                      ${mail.senderAddress}
+                    </div>
+                    <div class="text-xs sm:text-sm font-bold text-cyan-200 pt-1">${mail.subject}</div>
+                    <p class="text-xs text-slate-300 leading-relaxed">${mail.preview}</p>
+                  </div>
+
+                  <div class="pt-2 border-t border-slate-800/90 flex items-center justify-between text-xs font-bold">
+                    <span class="text-slate-400">فحص هذه الرسالة</span>
+                    <span class="${isCorrect ? 'text-emerald-400' : isWrongSelected ? 'text-rose-400' : 'text-cyan-400'}">
+                      ${isCorrect ? '✓ موثوقة' : isWrongSelected ? '✕ غير موثوقة' : 'اختيار ←'}
+                    </span>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        optionsHtml = `
+          <div class="space-y-3">
+            ${challenge.options.map((opt, idx) => {
+              const isSelected = state.selectedOptionId === opt.id;
+              const isCorrect = state.answeredCorrectly && opt.id === challenge.correctOptionId;
+              const isWrongSelected = isSelected && opt.id !== challenge.correctOptionId;
+              const letters = ['أ', 'ب', 'ج', 'د'];
+
+              let rowClass = 'border-slate-700/90 hover:border-cyan-400/70 bg-slate-900/80';
+              if (isCorrect) {
+                rowClass = 'border-emerald-400 bg-emerald-950/40 ring-2 ring-emerald-400/30';
+              } else if (isWrongSelected) {
+                rowClass = 'border-rose-500 bg-rose-950/40';
+              }
+
+              return `
+                <button
+                  type="button"
+                  ${isDisabled ? 'disabled' : ''}
+                  onclick="selectAnswer('${opt.id}')"
+                  class="w-full text-right rounded-2xl border p-4 flex items-center gap-3.5 transition ${rowClass} ${isDisabled ? 'opacity-65 cursor-not-allowed' : 'cursor-pointer hover:translate-x-[-3px]'}"
+                >
+                  <span class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center font-extrabold text-sm text-cyan-300 shrink-0">
+                    ${letters[idx] || idx + 1}
+                  </span>
+                  <span class="text-sm sm:text-base font-semibold text-slate-100 leading-relaxed flex-1">${opt.text}</span>
+                  ${isCorrect ? '<span class="text-emerald-400 font-extrabold text-sm shrink-0">✓ صحيح</span>' : ''}
+                  ${isWrongSelected ? '<span class="text-rose-400 font-extrabold text-sm shrink-0">✕ خطأ</span>' : ''}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      const feedbackBlock = state.selectedOptionId
+        ? `
+          <div class="mt-6 rounded-2xl p-4 sm:p-5 border animate-pop ${
+            state.answeredCorrectly
+              ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-100'
+              : 'bg-rose-950/35 border-rose-500/40 text-rose-100'
+          }">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="space-y-1.5">
+                <div class="flex items-center gap-2 font-extrabold text-sm sm:text-base ${
+                  state.answeredCorrectly ? 'text-emerald-300' : 'text-rose-300'
+                }">
+                  <span>${state.answeredCorrectly ? `تم كشف رمز الخانة ${challenge.id} بنجاح!` : 'تنبيه أمني'}</span>
+                  ${
+                    state.answeredCorrectly
+                      ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-cyan-500/20 text-cyan-200 text-xs">
+                          ${earnedSymbol.svg}
+                          <span>${earnedSymbol.name}</span>
+                        </span>`
+                      : ''
+                  }
+                </div>
+                <p class="text-xs sm:text-sm leading-relaxed text-slate-200">
+                  ${state.answeredCorrectly ? challenge.feedbackCorrect : challenge.feedbackWrong}
+                </p>
+              </div>
+
+              ${
+                state.answeredCorrectly
+                  ? `<button
+                      type="button"
+                      onclick="goToNextStep()"
+                      class="shrink-0 px-6 py-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-sm sm:text-base transition cursor-pointer"
+                    >
+                      ${state.currentChallengeIndex < CHALLENGES.length - 1 ? 'التحدي التالي ←' : 'الانتقال لفك الشفرة ←'}
+                    </button>`
+                  : ''
+              }
+            </div>
+          </div>
+        `
+        : '';
+
+      return `
+        <section id="challenge-card" class="glass-panel rounded-3xl p-5 sm:p-8 shadow-2xl animate-pop">
+          ${lockoutBanner}
+
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-bold px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+              ${challenge.axis}
+            </span>
+            <span class="mono-num text-xs text-slate-400">
+              تحدي ${challenge.id} من ${CHALLENGES.length}
+            </span>
+          </div>
+
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mb-2">${challenge.title}</h2>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed bg-slate-900/75 border border-slate-800 rounded-2xl p-3.5 sm:p-4 mb-5">
+            ${challenge.story}
+          </p>
+
+          <h3 class="text-sm sm:text-base font-bold text-cyan-200 mb-4">${challenge.question}</h3>
+
+          ${optionsHtml}
+          ${feedbackBlock}
+        </section>
+      `;
+    }
+
+    /**
+     * رسم شاشة فك الشفرة ولوحة المفاتيح الرقمية بترتيب موحد من اليمين إلى اليسار (خانة 1 أقصى اليمين -> خانة 5 أقصى اليسار)
+     */
+    function renderCipherScreen() {
+      const main = document.getElementById('main-content');
+      if (!main) return;
+
+      const enteredStr = state.keypadInput.join('');
+      const isLockedOut = state.lockoutRemaining > 0;
+      const activeSlotIndex = state.keypadInput.length;
+
+      const lockoutBanner = isLockedOut
+        ? `
+          <div class="rounded-2xl bg-rose-950/75 border border-rose-500/60 px-4 py-3.5 flex items-center justify-between gap-3 animate-pop">
+            <div class="flex items-center gap-2.5 text-rose-200 text-xs sm:text-sm font-bold">
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-400 animate-ping"></span>
+              <span>الرمز غير صحيح! تم قفل لوحة التحقق مؤقتًا لـ 3 ثوانٍ.</span>
+            </div>
+            <span class="mono-num shrink-0 px-3 py-1 rounded-xl bg-rose-500/25 border border-rose-400/50 text-rose-100 font-extrabold text-sm">
+              ${state.lockoutRemaining} ث
+            </span>
+          </div>
+        `
+        : '';
+
+      const mappingCardsHtml = CIPHER_TABLE.map((item) => {
+        const sym = SYMBOL_LIBRARY[item.symbolKey];
+        return `
+          <div class="rounded-xl p-2.5 flex flex-col items-center justify-center gap-1 border bg-slate-900/75 border-slate-800 text-slate-300">
+            <span class="mono-num text-sm sm:text-base font-extrabold text-amber-300">${item.digit}</span>
+            <div class="my-0.5">${sym.svg}</div>
+            <span class="text-[10px] font-semibold truncate max-w-full">${sym.name}</span>
+          </div>
+        `;
+      }).join('');
+
+      const collectedSequenceHtml = state.collectedSymbols.map((entry, idx) => {
+        const sym = SYMBOL_LIBRARY[entry.symbolKey];
+        return `
+          <div class="rounded-2xl bg-slate-900/90 border border-cyan-500/35 p-3 flex flex-col items-center gap-1.5">
+            <span class="text-[11px] text-cyan-300 font-extrabold">خانة ${idx + 1}</span>
+            <div class="text-cyan-300">${sym.svg}</div>
+            <span class="text-[11px] font-bold text-slate-200">${sym.name}</span>
+          </div>
+        `;
+      }).join('');
+
+      // خانات الإدخال مرتبة من اليمين إلى اليسار (خانة 1 في أقصى اليمين وحتى خانة 5 في أقصى اليسار)
+      const codeSlotsHtml = Array.from({ length: 5 }, (_, idx) => {
+        const val = state.keypadInput[idx];
+        const isCurrentActive = !isLockedOut && idx === activeSlotIndex;
+        return `
+          <div class="flex flex-col items-center gap-1.5">
+            <div class="mono-num w-full h-12 sm:h-14 rounded-xl border flex items-center justify-center text-xl sm:text-2xl font-extrabold transition ${
+              val !== undefined
+                ? 'bg-cyan-950/70 border-cyan-400 text-white'
+                : isCurrentActive
+                  ? 'bg-slate-900 border-amber-400/80 text-amber-300 ring-2 ring-amber-400/25'
+                  : 'bg-slate-950/80 border-slate-700 text-slate-600'
+            }">
+              ${val !== undefined ? val : isCurrentActive ? '_' : '•'}
+            </div>
+            <span class="text-[11px] font-bold ${isCurrentActive ? 'text-amber-300' : 'text-slate-400'}">
+              خانة ${idx + 1}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      const keypadDigits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+
+      main.innerHTML = `
+        <section id="cipher-lock-box" class="glass-panel rounded-3xl p-5 sm:p-8 shadow-2xl animate-pop space-y-6">
+          ${lockoutBanner}
+
+          <div>
+            <span class="inline-block text-xs font-bold px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 mb-2">
+              الخطوة الأخيرة: فك الشفرة واستعادة الحساب
+            </span>
+            <h2 class="text-xl sm:text-3xl font-extrabold text-white mb-2">
+              حوّل رموزك الخمسة إلى رمز سري من 5 أرقام
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              الترتيب موحّد تمامًا من اليمين إلى اليسار: <span class="text-cyan-300 font-bold">خانة 1</span> في أقصى اليمين تقابل <span class="text-cyan-300 font-bold">رمز خانة 1</span>، وتنتقل تلقائيًا نحو اليسار حتى <span class="text-cyan-300 font-bold">خانة 5</span>. (يمكنك استخدام لوحة الأزرار أو أرقام الكيبورد).
+            </p>
+          </div>
+
+          <!-- رموز اللاعب المجمّعة من اليمين إلى اليسار -->
+          <div>
+            <h3 class="text-xs sm:text-sm font-bold text-cyan-300 mb-2.5">رموزك المجمّعة (من اليمين: خانة 1 ← إلى اليسار: خانة 5):</h3>
+            <div class="grid grid-cols-5 gap-2 sm:gap-2.5">
+              ${collectedSequenceHtml}
+            </div>
+          </div>
+
+          <!-- جدول مرجعي لتحويل الرموز إلى أرقام -->
+          <div class="rounded-2xl bg-slate-950/65 border border-slate-800 p-4">
+            <h3 class="text-xs sm:text-sm font-bold text-amber-300 mb-3">جدول تحويل الرموز إلى أرقام:</h3>
+            <div class="grid grid-cols-5 sm:grid-cols-10 gap-2">
+              ${mappingCardsHtml}
+            </div>
+          </div>
+
+          <!-- لوحة إدخال الرمز السري من اليمين إلى اليسار -->
+          <div class="max-w-md mx-auto w-full space-y-4">
+            <div class="grid grid-cols-5 gap-2 sm:gap-2.5" dir="rtl" aria-label="خانات الرمز السري من اليمين إلى اليسار">
+              ${codeSlotsHtml}
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5" dir="ltr">
+              ${keypadDigits.slice(0, 9).map((d) => `
+                <button
+                  type="button"
+                  ${isLockedOut ? 'disabled' : ''}
+                  onclick="pressDigit('${d}')"
+                  class="mono-num py-3.5 rounded-2xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-white font-bold text-lg border border-slate-700 transition ${isLockedOut ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}"
+                >
+                  ${d}
+                </button>
+              `).join('')}
+
+              <button
+                type="button"
+                ${isLockedOut ? 'disabled' : ''}
+                onclick="clearKeypad()"
+                class="py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-rose-300 font-bold text-xs sm:text-sm border border-slate-800 transition ${isLockedOut ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}"
+              >
+                مسح الكل
+              </button>
+
+              <button
+                type="button"
+                ${isLockedOut ? 'disabled' : ''}
+                onclick="pressDigit('0')"
+                class="mono-num py-3.5 rounded-2xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-white font-bold text-lg border border-slate-700 transition ${isLockedOut ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}"
+              >
+                0
+              </button>
+
+              <button
+                type="button"
+                ${isLockedOut ? 'disabled' : ''}
+                onclick="backspaceDigit()"
+                class="py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-bold text-xs sm:text-sm border border-slate-800 transition ${isLockedOut ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}"
+              >
+                حذف ⌫
+              </button>
+            </div>
+
+            <button
+              type="button"
+              ${isLockedOut ? 'disabled' : ''}
+              onclick="verifySecretCode()"
+              class="w-full py-4 rounded-2xl bg-gradient-to-l from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 font-extrabold text-base sm:text-lg shadow-lg transition ${isLockedOut ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}"
+            >
+              ${isLockedOut ? `القفل مجمد (${state.lockoutRemaining} ث)...` : `تأكيد الرمز وفك القفل (${enteredStr.length}/5)`}
+            </button>
+          </div>
+        </section>
+      `;
+    }
+
+    /**
+     * رسم شاشة النجاح النهائية بعد فك القفل واستعادة الحساب
+     */
+    function renderVictoryScreen() {
+      const checklist = [
+        'تمييز الرسالة الموثوقة وتجنب روابط التصيد الاحتيالية',
+        'الاستجابة السريعة بتغيير كلمة المرور وإبلاغ فريق الأمن',
+        'تفعيل المصادقة الثنائية (2FA) لتقوية حماية الدخول',
+        'إنهاء الجلسات النشطة غير المعروفة وإغلاق منافذ الوصول الخلفية',
+        'تجنب الشبكات العامة غير المشفرة للأنشطة الحساسة'
+      ];
+
+      return `
+        <section class="glass-panel rounded-3xl p-6 sm:p-10 shadow-2xl animate-pop border border-emerald-500/40">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs sm:text-sm font-bold mb-5">
+            <span>✓ تم فك القفل بنجاح — رمز الاستعادة: <span class="mono-num">${SECRET_CODE}</span></span>
+          </div>
+
+          <h2 class="text-2xl sm:text-4xl font-extrabold text-white mb-3">
+            تمت استعادة الحساب وتأمينه بالكامل!
+          </h2>
+
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+            أحسنت! نجحت في تتبّع الحادثة عبر جميع المراحل واستعادة الحساب قبل أن ينفّذ المهاجم مسح البيانات نهائيًا.
+            ${state.wrongAttempts === 0
+              ? '<span class="text-emerald-300 font-bold">أنهيت التحقيق بدون أي محاولة خاطئة!</span>'
+              : `عدد المحاولات الخاطئة المسجّلة: <span class="mono-num text-cyan-300 font-bold">${state.wrongAttempts}</span>.`
+            }
+          </p>
+
+          <div class="rounded-2xl bg-slate-900/85 border border-slate-800 p-5 mb-7">
+            <h3 class="text-sm sm:text-base font-bold text-emerald-300 mb-3">ملخص الإجراءات الأمنية التي تم تطبيقها:</h3>
+            <ul class="space-y-2.5 text-xs sm:text-sm text-slate-200">
+              ${checklist.map((item) => `
+                <li class="flex items-start gap-2.5">
+                  <span class="text-emerald-400 font-extrabold mt-0.5">•</span>
+                  <span>${item}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <button
+              type="button"
+              onclick="resetGame()"
+              class="px-7 py-3.5 rounded-2xl bg-gradient-to-l from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg transition cursor-pointer"
+            >
+              إعادة التحقيق من البداية
+            </button>
+            <span class="text-xs text-slate-400">ورشة أساسيات الأمن السيبراني — نشاط تفاعلي</span>
+          </div>
+        </section>
+      `;
+    }
+
+    /**
+     * الدالة الرئيسية لإعادة رسم الواجهة حسب الشاشة النشطة
+     */
+    function render() {
+      updateChrome();
+      const main = document.getElementById('main-content');
+      if (!main) return;
+
+      if (state.screen === 'intro') {
+        main.innerHTML = renderIntroScreen();
+      } else if (state.screen === 'challenge') {
+        main.innerHTML = renderChallengeScreen();
+      } else if (state.screen === 'cipher') {
+        renderCipherScreen();
+      } else if (state.screen === 'victory') {
+        main.innerHTML = renderVictoryScreen();
+      }
+    }
+
+    // دعم إدخال الأرقام من لوحة المفاتيح (الكيبورد) في شاشة فك الشفرة
+    document.addEventListener('keydown', (event) => {
+      if (state.screen !== 'cipher' || state.lockoutRemaining > 0) return;
+
+      if (event.key >= '0' && event.key <= '9') {
+        event.preventDefault();
+        pressDigit(event.key);
+      } else if (event.key === 'Backspace') {
+        event.preventDefault();
+        backspaceDigit();
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        verifySecretCode();
+      }
+    });
+
+    // تشغيل التطبيق عند تحميل الصفحة
+    document.addEventListener('DOMContentLoaded', () => {
+      render();
+    });
+  </script>
+</body>
+</html>
