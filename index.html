@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>عملية استعادة الحساب — تحدي الأمن السيبراني</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-primary: #070d16;
+      --bg-card: rgba(13, 23, 38, 0.92);
+      --accent-cyan: #22d3ee;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: var(--bg-primary);
+      color: #f1f5f9;
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(34, 211, 238, 0.10), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.08), transparent 45%),
+        linear-gradient(rgba(34, 211, 238, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34, 211, 238, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .mono-num {
+      font-family: 'IBM Plex Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.35); }
+      50% { box-shadow: 0 0 24px 4px rgba(34, 211, 238, 0.22); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .animate-glow {
+      animation: pulseGlow 2.4s infinite;
+    }
+
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .glass-panel {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+  <!-- الحاوية الرئيسية للتطبيق -->
+  <div id="app" class="min-h-screen flex flex-col justify-between max-w-4xl mx-auto px-4 py-6 sm:py-8 gap-6">
+
+    <!-- الشريط العلوي: حالة النظام والتقدم -->
+    <header class="glass-panel rounded-2xl px-4 py-3.5 sm:px-6 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+      <div class="flex items-center gap-3">
+        <span id="status-dot" class="inline-block w-3 h-3 rounded-full bg-rose-500"></span>
+        <div>
+          <p class="text-xs text-slate-400 font-semibold">وحدة الاستجابة السيبرانية — ورشة الأساسيات</p>
+          <h1 id="system-status-label" class="text-sm sm:text-base font-bold text-rose-400">
+            تنبيه: الحساب تحت الاختراق — بانتظار فك القفل
+          </h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <span id="stage-badge" class="mono-num text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl bg-slate-800/90 text-cyan-300 border border-cyan-500/30">
+          المرحلة: 0 / 6
+        </span>
+        <button
+          id="restart-top-btn"
+          type="button"
+          onclick="resetGame()"
+          class="text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 border border-slate-700 transition cursor-pointer"
+          title="إعادة بدء التحقيق"
+        >
+          إعادة البدء
+        </button>
+      </div>
+    </header>
+
+    <!-- منطقة المحتوى الرئيسية -->
+    <main id="main-content" class="flex-1 flex flex-col justify-center">
+      <!-- يتم حقن الشاشات هنا ديناميكيًا عبر JavaScript -->
+    </main>
+
+    <!-- شريط تجميع الرموز السفلي -->
+    <footer class="glass-panel rounded-2xl p-4 sm:p-5 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xs sm:text-sm font-bold text-cyan-300">شريط الرموز المجمّعة</span>
+          <span class="text-xs text-slate-400">(كل إجابة صحيحة تكشف رمزًا من الستة)</span>
+        </div>
+        <span id="collected-count" class="mono-num text-xs font-bold text-emerald-400">0 / 6 رموز</span>
+      </div>
+
+      <div id="symbol-tracker-bar" class="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-3">
+        <!-- يتم رسم خانات الرموز الستة عبر JavaScript -->
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- صندوق رسائل تنبيه داخل الصفحة بديل عن alert() -->
+  <div id="toast-box" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 hidden max-w-md w-[90%] pointer-events-none">
+    <div id="toast-inner" class="rounded-2xl px-4 py-3 text-sm font-semibold shadow-2xl border backdrop-blur-md text-center"></div>
+  </div>
+
+  <script>
+    /**
+     * جدول تحويل الرموز العشرة إلى أرقام (0 - 9) مرتبة تصاعديًا من 0 إلى 9
+     */
+    const SYMBOL_CIPHER_TABLE = [
+      { key: 'ringzero', name: 'حلقة مفرغة', digit: '0' },
+      { key: 'diamond', name: 'معيّن متقاطع', digit: '1' },
+      { key: 'crescent', name: 'هلال مشطور', digit: '2' },
+      { key: 'prism', name: 'منشور مثلثي', digit: '3' },
+      { key: 'orbit', name: 'مدار مزدوج', digit: '4' },
+      { key: 'hourglass', name: 'ساعة رملية', digit: '5' },
+      { key: 'gridnode', name: 'عقدة شبكية', digit: '6' },
+      { key: 'sunburst', name: 'نجمة مسننة', digit: '7' },
+      { key: 'hexcore', name: 'نواة سداسية', digit: '8' },
+      { key: 'wave', name: 'موجة نبضية', digit: '9' }
+    ];
+
+    /**
+     * رسومات SVG هندسية نقية للأيقونات العشرة
+     */
+    function getSymbolSVG(key, sizeClass = 'w-8 h-8') {
+      const svgs = {
+        orbit: `<svg viewBox="0 0 40 40" fill="none" class="${sizeClass}" stroke="currentColor" stroke-width="2.4">
+          <circle cx="20" cy="20" r="13" />
+          <circle cx="20" cy="20" r="5" />
+          <circle cx="31" cy="13" r="2.2" fill="currentColor" />
+        </svg>`,
+        hexcore: `<svg viewBox="0 0 40 40" fill="none" class="${sizeClass}" stroke="currentColor" stroke-width="2.4">
+          <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" />
+          <line x1="20" y1="4" x2="20" y2="36" />
+          <circle cx="20" cy="20" r="3.5" fill="currentColor" />
+        </svg>`,
+        prism: `<svg viewBox="0 0 40 40" fill="none" class="${sizeClass}" stroke="currentColor" stroke-width="2.4">
+          <polygon points="20,6 35,32 5,32" />
+          <polygon points="20,15 27,28 13,28" />
+        </svg>`,
+        gridnode: `<svg viewBox="0 0 40 40" fill="none" class="${sizeClass}" stroke="currentColor" stroke-width="2.4">
+          <rect x="7" y="7" width="26" height="26" rx="4" />
+          <line x1="20" y1="7" x2="20" y2="33" />
+          <line x1="7" y1="20" x2="33" y2="20" />
+          <circle cx="20" cy="20" r="3" fill="currentColor" />
+        </svg>`,
+        hourglass: `<svg viewBox="0 0 40 40" fill="none" class="${sizeClass}" stroke="currentColor" stroke-width="2.4">
+          <path d="M9 6H31M9 34H31M11 6L20 20L29 6M11 34L20 20L29 34" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>`,
+        diamond: `<svg viewBox="0 0 40 40" fill="none" class="${sizeClass}" stroke="currentColor" stroke-width="2.4">
+          <polygon points="20,5 35,20 20,35 5,20" />
+          <line x1="12" y1="12" x2="28" y2="28" />
+          <line x1="28" y1="12" x2="12" y2="28" />
+        </svg>`,
+        crescent: `<svg viewBox="0 0 40 40" fill="none" class="${sizeClass}" stroke="currentColor" stroke-width="2.4">
+          <path d="M27 8A13 13 0 1 0 32 28A10 10 0 1 1 27 8Z" stroke-linejoin="round" />
+        </svg>`,
+        sunburst: `<svg viewBox="0 0 40 40" fill="none" class="${sizeClass}" stroke="currentColor" stroke-width="2.4">
+          <circle cx="20" cy="20" r="6" />
+          <path d="M20 4V10M20 30V36M4 20H10M30 20H36M8.7 8.7L13 13M27 27L31.3 31.3M31.3 8.7L27 13M13 27L8.7 31.3" stroke-linecap="round" />
+        </svg>`,
+        wave: `<svg viewBox="0 0 40 40" fill="none" class="${sizeClass}" stroke="currentColor" stroke-width="2.4">
+          <path d="M4 20H11L15 10L21 30L25 16L29 20H36" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>`,
+        ringzero: `<svg viewBox="0 0 40 40" fill="none" class="${sizeClass}" stroke="currentColor" stroke-width="2.4">
+          <circle cx="20" cy="20" r="13" />
+          <line x1="11" y1="29" x2="29" y2="11" stroke-linecap="round" />
+        </svg>`
+      };
+      return svgs[key] || '';
+    }
+
+    /**
+     * التحديات الستة المستندة إلى محاور السلايدات المرفقة
+     */
+    const CHALLENGES = [
+      {
+        id: 1,
+        axis: 'الوحدة 1: مثلث الحماية CIA Triad',
+        title: 'التحدي الأول: رصد الأثر على البيانات',
+        story: 'عند دخولك إلى حسابك الجامعي اكتشفت أن شخصًا آخر دخل إلى الحساب وقام بتعديل بياناتك الشخصية وتغيير معلوماتك المسجلة.',
+        question: 'أي مبدأ من مبادئ مثلث الحماية (CIA Triad) تضرر بشكل مباشر نتيجة تعديل بياناتك دون إذن؟',
+        symbolKey: 'orbit',
+        secretDigit: '4',
+        options: [
+          { id: 'a', text: 'السرية (Confidentiality)' },
+          { id: 'b', text: 'السلامة (Integrity)' },
+          { id: 'c', text: 'التوافر (Availability)' },
+          { id: 'd', text: 'المصادقة (Authentication)' }
+        ],
+        correctOptionId: 'b',
+        feedbackCorrect: 'صحيح! السلامة (Integrity) تعني حماية البيانات من التعديل أو التغيير غير المصرح به.',
+        feedbackWrong: 'غير صحيح؛ تذكر أن التعديل غير المصرح به على البيانات يمس مبدأ السلامة (Integrity).'
+      },
+      {
+        id: 2,
+        axis: 'الوحدة 4: التحكم في الوصول (IDOR)',
+        title: 'التحدي الثاني: ثغرة الوصول المباشر غير الآمن',
+        story: 'لاحظ المهاجم أنه عند تغيير رقم الطالب في رابط الصفحة (URL) تظهر له بيانات وسجلات طلاب آخرين دون أي منع.',
+        question: 'ما الإجراء الصحيح لإغلاق ثغرة IDOR ومنع الوصول لبيانات الآخرين؟',
+        symbolKey: 'hexcore',
+        secretDigit: '8',
+        options: [
+          { id: 'a', text: 'إخفاء رقم الطالب من شريط العنوان في المتصفح' },
+          { id: 'b', text: 'التحقق من الصلاحيات على الخادم (Server) لكل طلب' },
+          { id: 'c', text: 'تغيير لون أزرار القائمة في واجهة المستخدم' },
+          { id: 'd', text: 'تفعيل النسخ الاحتياطي اليومي لقاعدة البيانات' }
+        ],
+        correctOptionId: 'b',
+        feedbackCorrect: 'أحسنت! يجب فرض التحقق من الصلاحيات على الخادم (Server) في كل طلب وعدم الاكتفاء بإخفاء المعرّفات في الواجهة.',
+        feedbackWrong: 'انتبه؛ إخفاء المعرّفات في الواجهة لا يحمي البيانات، بل يجب التحقق من الملكية والصلاحيات على الخادم (Server).'
+      },
+      {
+        id: 3,
+        axis: 'الوحدة 4: المصادقة متعددة العوامل (MFA)',
+        title: 'التحدي الثالث: تأمين تسجيل الدخول',
+        story: 'تمكن المهاجم من معرفة كلمة المرور الخاصة بالحساب، ونريد منعه من الدخول حتى لو امتلك كلمة المرور.',
+        question: 'أي خيار يمثّل مصادقة متعددة العوامل (MFA) صحيحة؟',
+        symbolKey: 'prism',
+        secretDigit: '3',
+        options: [
+          { id: 'a', text: 'كلمة مرور + رمز PIN' },
+          { id: 'b', text: 'كلمة مرور + سؤال أمان' },
+          { id: 'c', text: 'كلمة مرور + تطبيق مصادقة (Authenticator App)' },
+          { id: 'd', text: 'بصمة الإصبع + التعرف على الوجه' }
+        ],
+        correctOptionId: 'c',
+        feedbackCorrect: 'ممتاز! المصادقة متعددة العوامل تتطلب الجمع بين عاملين من فئتين مختلفتين: شيء تعرفه (كلمة المرور) + شيء تملكه (تطبيق المصادقة).',
+        feedbackWrong: 'تذكّر؛ المصادقة متعددة العوامل (MFA) تتطلب الجمع بين فئتين مختلفتين، وليس عاملين من نفس الفئة.'
+      },
+      {
+        id: 4,
+        axis: 'الوحدة 2: هجمات الشبكات والواي فاي العام',
+        title: 'التحدي الرابع: اعتراض الاتصال (MitM)',
+        story: 'تبيّن أن الضحية اتصل بشبكة واي فاي عامة مفتوحة في مقهى تحمل اسمًا مشابهًا للشبكة الحقيقية، فتم التقاط بيانات جلسته.',
+        question: 'ما الاسم العلمي للهجوم الذي يتوسط فيه المهاجم بين الضحية والخدمة لقراءة أو تعديل حركة البيانات؟',
+        symbolKey: 'gridnode',
+        secretDigit: '6',
+        options: [
+          { id: 'a', text: 'هجوم حجب الخدمة الموزع (DDoS)' },
+          { id: 'b', text: 'هجوم الرجل في المنتصف (Man-in-the-Middle)' },
+          { id: 'c', text: 'برامج الفدية (Ransomware)' },
+          { id: 'd', text: 'تخمين كلمات المرور (Password Spraying)' }
+        ],
+        correctOptionId: 'b',
+        feedbackCorrect: 'صحيح! في هجوم الرجل في المنتصف (MitM) يعترض المهاجم الاتصال بين المستخدم والخدمة، ولذلك نتحقق من HTTPS ونتجنب الشبكات غير الموثوقة.',
+        feedbackWrong: 'غير صحيح؛ اعتراض الاتصال بين المستخدم والخدمة يُعرف بهجوم الرجل في المنتصف (Man-in-the-Middle).'
+      },
+      {
+        id: 5,
+        axis: 'الوحدة 6: الاستجابة للحوادث والتبليغ',
+        title: 'التحدي الخامس: التصرف السليم عند الاختراق',
+        story: 'بعد اكتشاف اختراق الحساب ومحاولات ابتزاز إلكتروني، نحتاج لاتخاذ الخطوات الفورية الصحيحة لاحتواء الضرر.',
+        question: 'أي إجراء يُعد صحيحًا عند التعرض لاختراق حساب أو ابتزاز إلكتروني؟',
+        symbolKey: 'hourglass',
+        secretDigit: '5',
+        options: [
+          { id: 'a', text: 'دفع الفدية للمهاجم لاستعادة الحساب بسرعة' },
+          { id: 'b', text: 'حذف جميع الرسائل واللقطات لإخفاء أثر الحادثة' },
+          { id: 'c', text: 'تغيير كلمة المرور من جهاز آمن والاحتفاظ بالأدلة والتبليغ الرسمي' },
+          { id: 'd', text: 'تجاهل التنبيهات الأمنية وانتظار توقف المهاجم' }
+        ],
+        correctOptionId: 'c',
+        feedbackCorrect: 'رائع! نغيّر كلمة المرور من جهاز آمن، نفعّل MFA، نحتفظ بالأدلة، ونبلّغ فريق تقنية المعلومات أو تطبيق (كلنا أمن) للجهات الرسمية.',
+        feedbackWrong: 'احذر؛ لا تدفع الفدية ولا تحذف الأدلة، بل غيّر كلمة المرور من جهاز آمن واحتفظ بالأدلة وبلّغ الجهات المختصة.'
+      },
+      {
+        id: 6,
+        axis: 'الوحدة 5: السياسات والحوكمة',
+        title: 'التحدي السادس: وثائق الحوكمة الأمنية',
+        story: 'أصدرت إدارة أمن المعلومات وثيقة تتضمن نصائح وتوصيات مفيدة لتعزيز أمان الحسابات لكنها غير إلزامية.',
+        question: 'ماذا يُطلق على الوثيقة التي تقدّم ممارسات موصى بها ومفيدة لكنها غير إلزامية؟',
+        symbolKey: 'sunburst',
+        secretDigit: '7',
+        options: [
+          { id: 'a', text: 'السياسة (Policy)' },
+          { id: 'b', text: 'المعيار (Standard)' },
+          { id: 'c', text: 'الإجراء (Procedure)' },
+          { id: 'd', text: 'الدليل الإرشادي (Guideline)' }
+        ],
+        correctOptionId: 'd',
+        feedbackCorrect: 'صحيح تمامًا! الدليل الإرشادي (Guideline) يقدّم توصيات وممارسات جيدة ومفيدة لكنها غير إلزامية بخلاف السياسات والمعايير.',
+        feedbackWrong: 'تذكّر الفرق في الوحدة الخامسة؛ الوثيقة غير الإلزامية التي تقدّم توصيات وممارسات جيدة هي الدليل الإرشادي (Guideline).'
+      }
+    ];
+
+    /**
+     * حالة اللعبة الحالية
+     * screen: 'intro' | 'challenge' | 'cipher' | 'victory'
+     */
+    const state = {
+      playerName: '',
+      screen: 'intro',
+      currentChallengeIndex: 0,
+      collectedSymbols: [],
+      selectedOptionId: null,
+      answeredCorrectly: false,
+      keypadInput: [], // الفهرس 0 = خانة 1 أقصى اليمين وحتى الفهرس 5 = خانة 6 أقصى اليسار
+      wrongAttempts: 0,
+      lockoutRemaining: 0
+    };
+
+    // الرمز السري الصحيح المكوّن من 6 أرقام ("483657")
+    const SECRET_CODE = CHALLENGES.map((c) => c.secretDigit).join('');
+    const LOCKOUT_SECONDS = 3;
+
+    let toastTimeout = null;
+    let lockoutInterval = null;
+
+    function showToast(message, type = 'info') {
+      const box = document.getElementById('toast-box');
+      const inner = document.getElementById('toast-inner');
+      if (!box || !inner) return;
+
+      const styles = {
+        info: 'bg-slate-900/95 border-cyan-500/40 text-cyan-200',
+        success: 'bg-emerald-950/95 border-emerald-400/50 text-emerald-200',
+        error: 'bg-rose-950/95 border-rose-400/50 text-rose-200'
+      };
+
+      inner.className = `rounded-2xl px-4 py-3 text-sm font-semibold shadow-2xl border backdrop-blur-md text-center ${styles[type] || styles.info}`;
+      inner.textContent = message;
+      box.classList.remove('hidden');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2800);
+    }
+
+    function clearLockoutTimer() {
+      if (lockoutInterval) {
+        clearInterval(lockoutInterval);
+        lockoutInterval = null;
+      }
+      state.lockoutRemaining = 0;
+    }
+
+    function startLockoutPenalty(reasonText) {
+      clearLockoutTimer();
+      state.wrongAttempts += 1;
+      state.lockoutRemaining = LOCKOUT_SECONDS;
+
+      showToast(`${reasonText} — تجميد النظام ${LOCKOUT_SECONDS} ثوانٍ`, 'error');
+      render(false);
+
+      lockoutInterval = setInterval(() => {
+        state.lockoutRemaining -= 1;
+        if (state.lockoutRemaining <= 0) {
+          clearLockoutTimer();
+          showToast('انتهت فترة التجميد — يمكنك المحاولة الآن.', 'info');
+          render(false);
+        } else {
+          const countdownEl = document.getElementById('lockout-countdown');
+          if (countdownEl) {
+            countdownEl.textContent = state.lockoutRemaining;
+          } else {
+            render(false);
+          }
+        }
+      }, 1000);
+    }
+
+    function updateChrome() {
+      const statusDot = document.getElementById('status-dot');
+      const statusLabel = document.getElementById('system-status-label');
+      const stageBadge = document.getElementById('stage-badge');
+      const collectedCount = document.getElementById('collected-count');
+      const trackerBar = document.getElementById('symbol-tracker-bar');
+
+      if (!statusDot || !statusLabel || !stageBadge || !collectedCount || !trackerBar) return;
+
+      if (state.screen === 'victory') {
+        statusDot.className = 'inline-block w-3 h-3 rounded-full bg-emerald-400';
+        statusLabel.className = 'text-sm sm:text-base font-bold text-emerald-400';
+        statusLabel.textContent = 'النظام آمن: تم فك القفل واستعادة الحساب بنجاح';
+        stageBadge.textContent = 'مكتمل: 6 / 6';
+      } else if (state.screen === 'cipher') {
+        statusDot.className = 'inline-block w-3 h-3 rounded-full bg-amber-400';
+        statusLabel.className = 'text-sm sm:text-base font-bold text-amber-300';
+        statusLabel.textContent = 'المرحلة النهائية: طابق الرموز الستة لفك القفل';
+        stageBadge.textContent = 'فك الشفرة';
+      } else if (state.screen === 'challenge') {
+        statusDot.className = 'inline-block w-3 h-3 rounded-full bg-rose-500';
+        statusLabel.className = 'text-sm sm:text-base font-bold text-rose-400';
+        statusLabel.textContent = 'تنبيه: الحساب تحت الاختراق — اجمع الرموز الستة';
+        stageBadge.textContent = `المرحلة: ${state.currentChallengeIndex + 1} / 6`;
+      } else {
+        statusDot.className = 'inline-block w-3 h-3 rounded-full bg-rose-500';
+        statusLabel.className = 'text-sm sm:text-base font-bold text-rose-400';
+        statusLabel.textContent = 'تنبيه: الحساب تحت الاختراق — بانتظار فك القفل';
+        stageBadge.textContent = 'المرحلة: 0 / 6';
+      }
+
+      collectedCount.textContent = `${state.collectedSymbols.length} / 6 رموز`;
+
+      trackerBar.innerHTML = CHALLENGES.map((challenge, idx) => {
+        const collected = state.collectedSymbols[idx];
+        const cipherMeta = SYMBOL_CIPHER_TABLE.find((item) => item.key === challenge.symbolKey);
+
+        if (collected) {
+          return `
+            <div class="rounded-xl bg-cyan-950/50 border border-cyan-400/50 p-2.5 flex flex-col items-center justify-center text-cyan-300 shadow-inner">
+              <span class="text-[11px] font-bold text-cyan-400 mb-1">خانة ${idx + 1}</span>
+              ${getSymbolSVG(collected.symbolKey, 'w-7 h-7 sm:w-8 sm:h-8')}
+              <span class="text-[11px] font-semibold text-slate-200 mt-1 text-center">${cipherMeta ? cipherMeta.name : ''}</span>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="rounded-xl bg-slate-900/70 border border-dashed border-slate-700/80 p-2.5 flex flex-col items-center justify-center text-slate-600">
+            <span class="text-[11px] font-bold text-slate-500 mb-1">خانة ${idx + 1}</span>
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-slate-700 flex items-center justify-center mono-num text-xs font-bold">?</div>
+            <span class="text-[11px] text-slate-500 mt-1">مغلق</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updatePlayerName(val) {
+      state.playerName = val;
+    }
+
+    function startInvestigation() {
+      const nameInput = document.getElementById('player-name-input');
+      const rawName = nameInput ? nameInput.value : state.playerName;
+      const trimmedName = (rawName || '').trim();
+
+      if (!trimmedName) {
+        showToast('يرجى إدخال اسمك أولًا قبل بدء التحقيق.', 'error');
+        if (nameInput) {
+          nameInput.focus();
+          nameInput.classList.remove('border-slate-700');
+          nameInput.classList.add('border-rose-500');
+        }
+        return;
+      }
+
+      state.playerName = trimmedName;
+      state.screen = 'challenge';
+      state.currentChallengeIndex = 0;
+      state.collectedSymbols = [];
+      state.selectedOptionId = null;
+      state.answeredCorrectly = false;
+      state.keypadInput = [];
+      state.wrongAttempts = 0;
+      clearLockoutTimer();
+      render(true);
+    }
+
+    function resetGame() {
+      clearLockoutTimer();
+      state.screen = 'intro';
+      state.currentChallengeIndex = 0;
+      state.collectedSymbols = [];
+      state.selectedOptionId = null;
+      state.answeredCorrectly = false;
+      state.keypadInput = [];
+      state.wrongAttempts = 0;
+      render(true);
+    }
+
+    function renderIntroScreen(shouldAnimate = true) {
+      const escapedName = (state.playerName || '').replace(/"/g, '&quot;');
+      return `
+        <section class="glass-panel rounded-3xl p-6 sm:p-10 shadow-2xl ${shouldAnimate ? 'animate-pop' : ''}">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-500/15 border border-rose-500/35 text-rose-300 text-xs sm:text-sm font-bold mb-5">
+            <span>بلاغ أمني عاجل • غرفة الاستجابة للحوادث</span>
+          </div>
+
+          <h2 class="text-2xl sm:text-4xl font-extrabold text-white leading-snug mb-4">
+            عملية استعادة الحساب المخترق
+          </h2>
+
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+            وقع أحد الموظفين ضحية لهجوم سيبراني، وبدأ المهاجم عدًا تنازليًا لمسح البيانات نهائيًا. مهمتك في ختام ورشة
+            <span class="text-cyan-300 font-bold">أساسيات الأمن السيبراني</span> هي اجتياز
+            <span class="text-white font-bold">6 تحديات أمنية</span> لجمع 6 رموز من اليمين إلى اليسار، وفك القفل الرقمي لاستعادة الحساب وتأمينه بالكامل.
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-6">
+            <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
+              <div class="text-cyan-400 font-extrabold text-base sm:text-lg mb-1">1. ستة تحديات</div>
+              <p class="text-xs sm:text-sm text-slate-400">تغطي الوحدات الست في الورشة: الحماية، الثغرات، المصادقة، الشبكات، الحوادث، والحوكمة.</p>
+            </div>
+            <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
+              <div class="text-amber-300 font-extrabold text-base sm:text-lg mb-1">2. انتبه للعقوبة</div>
+              <p class="text-xs sm:text-sm text-slate-400">أي إجابة خاطئة تجمّد النظام 3 ثوانٍ؛ فكّر في المعطيات قبل الاختيار.</p>
+            </div>
+            <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
+              <div class="text-emerald-400 font-extrabold text-base sm:text-lg mb-1">3. فك القفل النهائي</div>
+              <p class="text-xs sm:text-sm text-slate-400">طابق الرموز الستة مع جدول التحويل لاستخراج رمز الاستعادة المكون من 6 أرقام.</p>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-900/85 border border-cyan-500/30 p-4 sm:p-5 mb-7">
+            <label for="player-name-input" class="block text-xs sm:text-sm font-bold text-cyan-300 mb-2">
+              اكتب اسمك لتسجيله في بطاقة استعادة الحساب عند الفوز <span class="text-rose-400">(مطلوب)</span>:
+            </label>
+            <input
+              id="player-name-input"
+              type="text"
+              required
+              maxlength="50"
+              value="${escapedName}"
+              oninput="updatePlayerName(this.value); this.classList.remove('border-rose-500'); this.classList.add('border-slate-700');"
+              onkeydown="if (event.key === 'Enter') { event.preventDefault(); startInvestigation(); }"
+              placeholder="أدخل اسمك هنا"
+              class="w-full rounded-xl bg-slate-950/90 border border-slate-700 focus:border-cyan-400 focus:outline-none px-4 py-3 text-sm sm:text-base text-white placeholder-slate-500 transition"
+            />
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-center justify-start gap-4">
+            <button
+              type="button"
+              onclick="startInvestigation()"
+              class="animate-glow w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-l from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-extrabold text-base sm:text-lg shadow-lg transition transform hover:-translate-y-0.5 cursor-pointer"
+            >
+              بدء التحقيق
+            </button>
+          </div>
+        </section>
+      `;
+    }
+
+    function selectAnswer(optionId) {
+      if (state.answeredCorrectly || state.lockoutRemaining > 0) return;
+
+      const challenge = CHALLENGES[state.currentChallengeIndex];
+      state.selectedOptionId = optionId;
+
+      if (optionId === challenge.correctOptionId) {
+        state.answeredCorrectly = true;
+        const alreadyCollected = state.collectedSymbols.some((item) => item.challengeId === challenge.id);
+        if (!alreadyCollected) {
+          state.collectedSymbols.push({
+            challengeId: challenge.id,
+            symbolKey: challenge.symbolKey,
+            digit: challenge.secretDigit,
+            axis: challenge.axis
+          });
+        }
+        showToast('إجابة صحيحة! تم كشف رمز جديد وإضافته إلى شريط الأدلة.', 'success');
+        render(false);
+      } else {
+        startLockoutPenalty('محاولة غير صحيحة');
+      }
+    }
+
+    function goToNextStep() {
+      if (!state.answeredCorrectly) return;
+
+      if (state.currentChallengeIndex < CHALLENGES.length - 1) {
+        state.currentChallengeIndex += 1;
+        state.selectedOptionId = null;
+        state.answeredCorrectly = false;
+        render(true);
+      } else {
+        state.screen = 'cipher';
+        state.keypadInput = [];
+        render(true);
+      }
+    }
+
+    function renderChallengeScreen(shouldAnimate = true) {
+      const challenge = CHALLENGES[state.currentChallengeIndex];
+      const cipherMeta = SYMBOL_CIPHER_TABLE.find((item) => item.key === challenge.symbolKey);
+      const isLockedOut = state.lockoutRemaining > 0;
+      const letters = ['أ', 'ب', 'ج', 'د'];
+
+      const lockoutBanner = isLockedOut ? `
+        <div class="rounded-2xl bg-rose-950/75 border border-rose-500/60 p-4 mb-5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="inline-block w-3 h-3 rounded-full bg-rose-400"></span>
+            <div>
+              <p class="text-xs sm:text-sm font-extrabold text-rose-200">قفل أمني مؤقت بسبب محاولة خاطئة</p>
+              <p class="text-xs text-rose-300/90">أعد قراءة السيناريو بهدوء قبل المحاولة التالية</p>
+            </div>
+          </div>
+          <div class="px-3.5 py-1.5 rounded-xl bg-rose-900/90 border border-rose-400/50 text-rose-100 font-extrabold text-sm mono-num">
+            <span id="lockout-countdown">${state.lockoutRemaining}</span> ث
+          </div>
+        </div>
+      ` : '';
+
+      const optionsHTML = challenge.options.map((opt, idx) => {
+        const isSelected = state.selectedOptionId === opt.id;
+        const isCorrectOption = opt.id === challenge.correctOptionId;
+
+        let cardStyle = 'bg-slate-900/80 border-slate-700/80 hover:border-cyan-400/60 hover:bg-slate-800/80 text-slate-200';
+        let badgeStyle = 'bg-slate-800 text-cyan-300 border-slate-700';
+
+        if (state.answeredCorrectly) {
+          if (isCorrectOption) {
+            cardStyle = 'bg-emerald-950/60 border-emerald-400 text-emerald-100 shadow-lg';
+            badgeStyle = 'bg-emerald-500 text-slate-950 border-emerald-300';
+          } else {
+            cardStyle = 'bg-slate-900/40 border-slate-800/60 text-slate-500 opacity-65';
+          }
+        } else if (isSelected && !isCorrectOption) {
+          cardStyle = 'bg-rose-950/60 border-rose-500 text-rose-100';
+          badgeStyle = 'bg-rose-500 text-white border-rose-300';
+        }
+
+        const disabledAttr = (state.answeredCorrectly || isLockedOut) ? 'disabled' : '';
+        const cursorClass = (state.answeredCorrectly || isLockedOut) ? 'cursor-not-allowed' : 'cursor-pointer';
+
+        return `
+          <button
+            type="button"
+            onclick="selectAnswer('${opt.id}')"
+            ${disabledAttr}
+            class="w-full text-right rounded-2xl border p-4 transition flex items-start gap-3.5 ${cardStyle} ${cursorClass}"
+          >
+            <span class="w-8 h-8 rounded-xl border flex items-center justify-center font-extrabold text-sm shrink-0 mt-0.5 ${badgeStyle}">
+              ${letters[idx]}
+            </span>
+            <span class="text-sm sm:text-base font-semibold leading-relaxed">${opt.text}</span>
+          </button>
+        `;
+      }).join('');
+
+      let feedbackBlock = '';
+      if (state.answeredCorrectly) {
+        feedbackBlock = `
+          <div class="mt-6 rounded-2xl bg-emerald-950/65 border border-emerald-400/50 p-4 sm:p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="flex items-start gap-3">
+                <div class="p-2.5 rounded-xl bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 shrink-0">
+                  ${getSymbolSVG(challenge.symbolKey, 'w-8 h-8')}
+                </div>
+                <div>
+                  <p class="text-xs font-bold text-emerald-300 mb-1">تم كشف رمز الخانة ${challenge.id}: ${cipherMeta ? cipherMeta.name : ''}</p>
+                  <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${challenge.feedbackCorrect}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onclick="goToNextStep()"
+                class="shrink-0 px-6 py-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-sm transition cursor-pointer"
+              >
+                ${state.currentChallengeIndex < CHALLENGES.length - 1 ? 'التحدي التالي ←' : 'الانتقال لفك القفل النهائي ←'}
+              </button>
+            </div>
+          </div>
+        `;
+      } else if (state.selectedOptionId && state.selectedOptionId !== challenge.correctOptionId) {
+        feedbackBlock = `
+          <div class="mt-5 rounded-2xl bg-rose-950/55 border border-rose-500/45 p-4">
+            <p class="text-xs sm:text-sm font-semibold text-rose-200 leading-relaxed">${challenge.feedbackWrong}</p>
+          </div>
+        `;
+      }
+
+      return `
+        <section id="challenge-card" class="glass-panel rounded-3xl p-5 sm:p-8 shadow-2xl ${shouldAnimate ? 'animate-pop' : ''}">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <span class="px-3 py-1 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-xs font-bold">
+              ${challenge.axis}
+            </span>
+            <span class="text-xs text-slate-400 font-semibold">
+              الأخطاء المسجلة: <span class="mono-num text-rose-300 font-bold">${state.wrongAttempts}</span>
+            </span>
+          </div>
+
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mb-3">
+            ${challenge.title}
+          </h2>
+
+          <div class="rounded-2xl bg-slate-900/85 border border-slate-800 p-4 mb-5">
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${challenge.story}</p>
+          </div>
+
+          ${lockoutBanner}
+
+          <h3 class="text-base sm:text-lg font-bold text-cyan-100 mb-4 leading-snug">
+            ${challenge.question}
+          </h3>
+
+          <div class="space-y-3">
+            ${optionsHTML}
+          </div>
+
+          ${feedbackBlock}
+        </section>
+      `;
+    }
+
+    function pressDigit(digit) {
+      if (state.screen !== 'cipher' || state.lockoutRemaining > 0) return;
+      if (state.keypadInput.length >= 6) return;
+
+      state.keypadInput.push(String(digit));
+      render(false);
+
+      if (state.keypadInput.length === 6) {
+        setTimeout(() => {
+          verifyCipherCode();
+        }, 180);
+      }
+    }
+
+    function backspaceDigit() {
+      if (state.screen !== 'cipher' || state.lockoutRemaining > 0) return;
+      if (state.keypadInput.length === 0) return;
+      state.keypadInput.pop();
+      render(false);
+    }
+
+    function clearKeypad() {
+      if (state.screen !== 'cipher' || state.lockoutRemaining > 0) return;
+      state.keypadInput = [];
+      render(false);
+    }
+
+    function verifyCipherCode() {
+      if (state.lockoutRemaining > 0) return;
+      const entered = state.keypadInput.join('');
+      if (entered.length < 6) {
+        showToast('أدخل جميع الأرقام الستة من اليمين إلى اليسار أولًا.', 'info');
+        return;
+      }
+
+      if (entered === SECRET_CODE) {
+        state.screen = 'victory';
+        showToast('تم فك القفل بنجاح! الحساب آمن الآن.', 'success');
+        render(true);
+      } else {
+        state.keypadInput = [];
+        startLockoutPenalty('الرمز السري غير صحيح — تأكد من مطابقة كل رمز من اليمين إلى اليسار');
+      }
+    }
+
+    function renderCipherScreen(shouldAnimate = true) {
+      const isLockedOut = state.lockoutRemaining > 0;
+
+      // تثبيت اتجاه العرض من اليمين لليسار بحيث تقع خانة 1 أقصى اليمين وخانة 6 أقصى اليسار تمامًا مثل شريط الرموز
+      const slotsHTML = CHALLENGES.map((_, idx) => {
+        const val = state.keypadInput[idx];
+        const isCurrent = idx === state.keypadInput.length && !isLockedOut;
+        return `
+          <div class="flex flex-col items-center">
+            <span class="text-[11px] font-bold text-slate-400 mb-1">خانة ${idx + 1}</span>
+            <div dir="ltr" class="w-11 h-14 sm:w-14 sm:h-16 rounded-2xl border-2 flex items-center justify-center mono-num text-xl sm:text-2xl font-extrabold transition ${
+              val !== undefined
+                ? 'bg-cyan-950/60 border-cyan-400 text-cyan-200'
+                : isCurrent
+                ? 'bg-slate-900 border-amber-400/80 text-slate-500'
+                : 'bg-slate-900/80 border-slate-700 text-slate-600'
+            }">
+              ${val !== undefined ? val : '•'}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const cipherTableHTML = SYMBOL_CIPHER_TABLE.map((item) => `
+        <div class="rounded-xl bg-slate-900/85 border border-slate-700/80 p-2.5 flex items-center justify-between gap-2 text-slate-200">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-cyan-300 shrink-0">${getSymbolSVG(item.key, 'w-6 h-6')}</span>
+            <span class="text-xs font-semibold truncate">${item.name}</span>
+          </div>
+          <span class="mono-num text-base font-extrabold px-2.5 py-0.5 rounded-lg bg-slate-800 text-amber-300 border border-slate-700">
+            ${item.digit}
+          </span>
+        </div>
+      `).join('');
+
+      const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+      const keypadButtonsHTML = digits.map((d) => `
+        <button
+          type="button"
+          onclick="pressDigit('${d}')"
+          ${isLockedOut ? 'disabled' : ''}
+          class="py-3.5 rounded-2xl bg-slate-800/90 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/60 text-white mono-num text-xl font-extrabold transition ${isLockedOut ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}"
+        >
+          ${d}
+        </button>
+      `).join('');
+
+      return `
+        <section id="cipher-card" class="glass-panel rounded-3xl p-5 sm:p-8 shadow-2xl ${shouldAnimate ? 'animate-pop' : ''}">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="px-3 py-1 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-bold">
+              المرحلة الختامية • فك شفرة القفل الرقمي
+            </span>
+            <span class="text-xs text-slate-400">
+              الأخطاء: <span class="mono-num text-rose-300 font-bold">${state.wrongAttempts}</span>
+            </span>
+          </div>
+
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mb-2">
+            أدخل رمز الاستعادة المكون من 6 أرقام
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-300 mb-5 leading-relaxed">
+            طابق كل رمز في <span class="text-cyan-300 font-bold">شريط الرموز المجمّعة</span> بالأسفل مع جدول التحويل، ثم أدخل الأرقام بنفس الترتيب من
+            <span class="text-amber-300 font-bold">اليمين (خانة 1) إلى اليسار (خانة 6)</span>.
+          </p>
+
+          ${isLockedOut ? `
+            <div class="rounded-2xl bg-rose-950/75 border border-rose-500/60 p-4 mb-5 flex items-center justify-between">
+              <span class="text-xs sm:text-sm font-bold text-rose-200">تم تجميد لوحة المفاتيح مؤقتًا بسبب رمز خاطئ</span>
+              <span class="mono-num text-sm font-extrabold text-rose-100 px-3 py-1 rounded-xl bg-rose-900"><span id="lockout-countdown">${state.lockoutRemaining}</span> ث</span>
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <!-- جدول تحويل الرموز -->
+            <div class="rounded-2xl bg-slate-950/60 border border-slate-800 p-4">
+              <h3 class="text-xs sm:text-sm font-bold text-cyan-300 mb-3">جدول تحويل الرموز إلى أرقام:</h3>
+              <div class="grid grid-cols-2 gap-2">
+                ${cipherTableHTML}
+              </div>
+            </div>
+
+            <!-- خانات الإدخال ولوحة الأرقام -->
+            <div class="rounded-2xl bg-slate-950/60 border border-slate-800 p-4">
+              <div dir="rtl" class="flex items-center justify-center gap-1.5 sm:gap-2 mb-5">
+                ${slotsHTML}
+              </div>
+
+              <div dir="ltr" class="grid grid-cols-3 gap-2.5 mb-3">
+                ${keypadButtonsHTML}
+                <button
+                  type="button"
+                  onclick="backspaceDigit()"
+                  ${isLockedOut ? 'disabled' : ''}
+                  class="py-3.5 rounded-2xl bg-slate-900 hover:bg-amber-500/20 border border-slate-700 text-amber-300 text-xs sm:text-sm font-bold transition ${isLockedOut ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}"
+                >
+                  حذف رقم
+                </button>
+                <button
+                  type="button"
+                  onclick="clearKeypad()"
+                  ${isLockedOut ? 'disabled' : ''}
+                  class="py-3.5 rounded-2xl bg-slate-900 hover:bg-rose-500/20 border border-slate-700 text-rose-300 text-xs sm:text-sm font-bold transition ${isLockedOut ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}"
+                >
+                  مسح الكل
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onclick="verifyCipherCode()"
+                ${isLockedOut ? 'disabled' : ''}
+                class="w-full py-3.5 rounded-2xl bg-gradient-to-l from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg transition ${isLockedOut ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}"
+              >
+                فتح القفل واستعادة الحساب
+              </button>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderVictoryScreen(shouldAnimate = true) {
+      const displayName = (state.playerName || '').trim() || 'محقق الأمن السيبراني';
+      const safeName = displayName
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      const checklist = [
+        'تحديد تضرر مبدأ السلامة (Integrity) في مثلث CIA عند تعديل البيانات دون إذن.',
+        'إغلاق ثغرة IDOR عبر فرض التحقق من الصلاحيات على الخادم (Server).',
+        'تفعيل المصادقة متعددة العوامل (MFA) بالجمع بين عاملين من فئتين مختلفتين.',
+        'الوقاية من هجوم الرجل في المنتصف (MitM) باستخدام شبكات موثوقة والتحقق من HTTPS.',
+        'تنفيذ خطوات الاستجابة للحوادث والتبليغ الرسمي عبر تقنية المعلومات أو تطبيق (كلنا أمن).',
+        'التمييز بين السياسة والمعيار والإجراء والدليل الإرشادي (Guideline) ضمن حوكمة الأمن السيبراني.'
+      ];
+
+      return `
+        <section class="glass-panel rounded-3xl p-6 sm:p-10 shadow-2xl ${shouldAnimate ? 'animate-pop' : ''} border border-emerald-400/40">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs sm:text-sm font-bold mb-5">
+            <span>✓ تم فك القفل بنجاح — أُوقف مسح البيانات</span>
+          </div>
+
+          <h2 class="text-2xl sm:text-4xl font-extrabold text-white leading-snug mb-3">
+            كفو يا <span class="text-cyan-300">${safeName}</span>! نجحت في استعادة الحساب وتأمينه بالكامل
+          </h2>
+
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+            استطاع <span class="text-white font-bold">${safeName}</span> اجتياز التحديات الستة وفك القفل الرقمي وإيقاف هجوم مسح البيانات في الوقت المناسب.
+          </p>
+
+          <div class="rounded-2xl bg-slate-900/85 border border-slate-800 p-5 mb-7">
+            <h3 class="text-sm sm:text-base font-bold text-emerald-300 mb-3">ملخص الإجراءات الأمنية التي تم تطبيقها:</h3>
+            <ul class="space-y-2.5 text-xs sm:text-sm text-slate-200">
+              ${checklist.map((item) => `
+                <li class="flex items-start gap-2.5">
+                  <span class="text-emerald-400 font-extrabold mt-0.5">•</span>
+                  <span>${item}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <button
+              type="button"
+              onclick="resetGame()"
+              class="px-6 py-3 rounded-2xl bg-gradient-to-l from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 font-extrabold text-xs sm:text-sm transition cursor-pointer"
+            >
+              إعادة التحقيق من البداية
+            </button>
+            <span class="text-xs text-slate-400">ورشة أساسيات الأمن السيبراني — نشاط تفاعلي</span>
+          </div>
+        </section>
+      `;
+    }
+
+    function render(shouldAnimate = true) {
+      updateChrome();
+      const main = document.getElementById('main-content');
+      if (!main) return;
+
+      if (state.screen === 'intro') {
+        main.innerHTML = renderIntroScreen(shouldAnimate);
+      } else if (state.screen === 'challenge') {
+        main.innerHTML = renderChallengeScreen(shouldAnimate);
+      } else if (state.screen === 'cipher') {
+        main.innerHTML = renderCipherScreen(shouldAnimate);
+      } else if (state.screen === 'victory') {
+        main.innerHTML = renderVictoryScreen(shouldAnimate);
+      }
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (state.screen !== 'cipher' || state.lockoutRemaining > 0) return;
+      if (event.key >= '0' && event.key <= '9') {
+        event.preventDefault();
+        pressDigit(event.key);
+      } else if (event.key === 'Backspace') {
+        event.preventDefault();
+        backspaceDigit();
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        verifyCipherCode();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      render(true);
+    });
+  </script>
+</body>
+</html>
